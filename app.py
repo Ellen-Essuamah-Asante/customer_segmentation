@@ -487,6 +487,71 @@ if rfm is not None and trans is not None:
             plt.tight_layout()
             st.pyplot(fig)
 
+    elif page == "Customer Lookup":
+        st.header("Customer Lookup")
+
+        # Add filter options
+        st.subheader("Search and Filter")
+        col1, col2 = st.columns(2)
+
+        with col1:
+            # Search by Customer ID
+            customer_ids = base_df["Customer_ID"].unique()
+            selected_customer = st.selectbox(
+                "Select Customer ID", options=sorted(customer_ids))
+
+        with col2:
+            # Filter by Customer Type
+            customer_types = base_df["Customer_Type"].unique()
+            selected_type = st.selectbox("Filter by Customer Type", options=[
+                                         "All"] + sorted(list(customer_types)))
+
+        # Get customer info
+        if selected_type != "All":
+            customer_info = base_df[(base_df["Customer_ID"] == selected_customer) &
+                                    (base_df["Customer_Type"] == selected_type)]
+        else:
+            customer_info = base_df[base_df["Customer_ID"]
+                                    == selected_customer]
+
+        if not customer_info.empty:
+            # Display customer overview
+            st.subheader("Customer Overview")
+            metrics_col1, metrics_col2, metrics_col3 = st.columns(3)
+
+            with metrics_col1:
+                st.metric("Total Spend", format_currency(
+                    customer_info["Monetary"].values[0]))
+                st.metric("Purchase Frequency",
+                          f"{customer_info['Frequency'].values[0]:.0f}")
+
+            with metrics_col2:
+                st.metric("Average Order Value", format_currency(
+                    customer_info["Avg_Order_Value"].values[0]))
+                st.metric("Total Orders",
+                          f"{customer_info['Num_Orders'].values[0]:.0f}")
+
+            with metrics_col3:
+                st.metric("Customer Lifetime (Days)",
+                          f"{customer_info['Customer_Lifetime_Days'].values[0]:.0f}")
+                st.metric("Recency (Days)",
+                          f"{customer_info['Recency_Days'].values[0]:.0f}")
+
+            # Detailed customer information
+            st.subheader("Detailed Information")
+            st.dataframe(customer_info)
+
+            # Offer download option
+            csv = customer_info.to_csv(index=False)
+            st.download_button(
+                "Download Customer Details",
+                data=csv,
+                file_name=f"customer_{selected_customer}_details.csv",
+                mime="text/csv"
+            )
+        else:
+            st.warning("No customer data found with the selected criteria.")
+
     elif page == "Retention Matrix":
         st.header("Year-on-Year Retention Matrix")
 
